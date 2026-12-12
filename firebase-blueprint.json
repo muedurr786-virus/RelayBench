@@ -1,0 +1,283 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user workspace profile and active environment selection.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "activeEnvironmentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "seededStarter": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "EnvironmentConfig": {
+      "title": "EnvironmentConfig",
+      "description": "Named variable set for API endpoints and tokens.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "variables": {
+          "type": "array",
+          "description": "Up to 30 environment variable entries."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "variables", "createdAt", "updatedAt"]
+    },
+    "ApiRequestSpec": {
+      "title": "ApiRequestSpec",
+      "description": "Saved HTTP request definition with params, headers, body, auth, and assertions.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "folder": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "method": {
+          "type": "string",
+          "enum": ["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"]
+        },
+        "url": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "params": {
+          "type": "array"
+        },
+        "headers": {
+          "type": "array"
+        },
+        "bodyType": {
+          "type": "string",
+          "enum": ["none", "json", "text"]
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 32000
+        },
+        "authType": {
+          "type": "string",
+          "enum": ["none", "bearer", "apikey"]
+        },
+        "authToken": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "authHeaderName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "assertions": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "folder", "method", "url", "bodyType", "authType", "createdAt", "updatedAt"]
+    },
+    "WorkflowSpec": {
+      "title": "WorkflowSpec",
+      "description": "Automated multi-step API workflow with variable extraction and assertions.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "environmentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "stopOnError": {
+          "type": "boolean"
+        },
+        "steps": {
+          "type": "array"
+        },
+        "lastRunStatus": {
+          "type": "string",
+          "enum": ["idle", "passed", "failed"]
+        },
+        "lastDurationMs": {
+          "type": "number"
+        },
+        "lastRunAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "name", "stopOnError", "steps", "lastRunStatus", "createdAt", "updatedAt"]
+    },
+    "ExecutionRun": {
+      "title": "ExecutionRun",
+      "description": "Recorded request or workflow test run result.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "runType": {
+          "type": "string",
+          "enum": ["request", "workflow"]
+        },
+        "targetId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "targetName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "method": {
+          "type": "string",
+          "maxLength": 16
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "environmentName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": ["passed", "failed"]
+        },
+        "statusCode": {
+          "type": "number"
+        },
+        "durationMs": {
+          "type": "number"
+        },
+        "passedCount": {
+          "type": "number"
+        },
+        "totalAssertions": {
+          "type": "number"
+        },
+        "stepCount": {
+          "type": "number"
+        },
+        "stepsPassed": {
+          "type": "number"
+        },
+        "executedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "runType", "targetName", "status", "statusCode", "durationMs", "passedCount", "totalAssertions", "executedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Owner-isolated user profile and workspace state."
+    },
+    "/users/{userId}/environments/{envId}": {
+      "schema": { "$ref": "#/entities/EnvironmentConfig" },
+      "description": "User environment variable sets."
+    },
+    "/users/{userId}/requests/{requestId}": {
+      "schema": { "$ref": "#/entities/ApiRequestSpec" },
+      "description": "Saved API request specifications."
+    },
+    "/users/{userId}/workflows/{workflowId}": {
+      "schema": { "$ref": "#/entities/WorkflowSpec" },
+      "description": "Automated multi-step API workflows."
+    },
+    "/users/{userId}/runs/{runId}": {
+      "schema": { "$ref": "#/entities/ExecutionRun" },
+      "description": "Recorded API request and workflow execution history."
+    }
+  }
+}

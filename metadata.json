@@ -1,0 +1,6 @@
+{
+  "name": "RelayBench",
+  "description": "API testing workbench with a clean operational dashboard, live HTTP proxy, environment variables, and automated multi-step request workflows.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

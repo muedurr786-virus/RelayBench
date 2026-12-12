@@ -1,0 +1,232 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'activeEnvironmentId', 'seededStarter', 'createdAt', 'updatedAt'])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!('activeEnvironmentId' in data) || (data.activeEnvironmentId is string && data.activeEnvironmentId.size() <= 128))
+        && (!('seededStarter' in data) || data.seededStarter is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEnvironment(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'variables', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'name', 'variables', 'createdAt', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.variables is list && data.variables.size() <= 30
+        && (data.variables.size() == 0 || data.variables[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRequest(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'folder', 'method', 'url', 'bodyType', 'authType', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'folder', 'method', 'url',
+          'params', 'headers', 'bodyType', 'body',
+          'authType', 'authToken', 'authHeaderName', 'assertions',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.folder is string && data.folder.size() >= 1 && data.folder.size() <= 80
+        && data.method in ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 2000
+        && (!('params' in data) || (data.params is list && data.params.size() <= 30 && (data.params.size() == 0 || data.params[0] is map)))
+        && (!('headers' in data) || (data.headers is list && data.headers.size() <= 30 && (data.headers.size() == 0 || data.headers[0] is map)))
+        && data.bodyType in ['none', 'json', 'text']
+        && (!('body' in data) || (data.body is string && data.body.size() <= 32000))
+        && data.authType in ['none', 'bearer', 'apikey']
+        && (!('authToken' in data) || (data.authToken is string && data.authToken.size() <= 1000))
+        && (!('authHeaderName' in data) || (data.authHeaderName is string && data.authHeaderName.size() <= 80))
+        && (!('assertions' in data) || (data.assertions is list && data.assertions.size() <= 20 && (data.assertions.size() == 0 || data.assertions[0] is map)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWorkflow(data, userId) {
+      return data.keys().hasAll(['ownerId', 'name', 'stopOnError', 'steps', 'lastRunStatus', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'description', 'environmentId',
+          'stopOnError', 'steps', 'lastRunStatus', 'lastDurationMs', 'lastRunAt',
+          'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && (!('description' in data) || (data.description is string && data.description.size() <= 400))
+        && (!('environmentId' in data) || (data.environmentId is string && data.environmentId.size() <= 128))
+        && data.stopOnError is bool
+        && data.steps is list && data.steps.size() <= 20
+        && (data.steps.size() == 0 || data.steps[0] is map)
+        && data.lastRunStatus in ['idle', 'passed', 'failed']
+        && (!('lastDurationMs' in data) || (data.lastDurationMs is number && data.lastDurationMs >= 0 && data.lastDurationMs <= 600000))
+        && (!('lastRunAt' in data) || data.lastRunAt is timestamp)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidRun(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'runType', 'targetName', 'status',
+          'statusCode', 'durationMs', 'passedCount', 'totalAssertions', 'executedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'runType', 'targetId', 'targetName', 'method', 'url',
+          'environmentName', 'status', 'statusCode', 'durationMs',
+          'passedCount', 'totalAssertions', 'stepCount', 'stepsPassed', 'executedAt'
+        ])
+        && data.ownerId is string
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.runType in ['request', 'workflow']
+        && (!('targetId' in data) || (data.targetId is string && data.targetId.size() <= 128))
+        && data.targetName is string && data.targetName.size() >= 1 && data.targetName.size() <= 140
+        && (!('method' in data) || (data.method is string && data.method.size() <= 16))
+        && (!('url' in data) || (data.url is string && data.url.size() <= 2000))
+        && (!('environmentName' in data) || (data.environmentName is string && data.environmentName.size() <= 80))
+        && data.status in ['passed', 'failed']
+        && data.statusCode is number && data.statusCode >= 0 && data.statusCode <= 599
+        && data.durationMs is number && data.durationMs >= 0 && data.durationMs <= 600000
+        && data.passedCount is number && data.passedCount >= 0 && data.passedCount <= 500
+        && data.totalAssertions is number && data.totalAssertions >= 0 && data.totalAssertions <= 500
+        && (!('stepCount' in data) || (data.stepCount is number && data.stepCount >= 0 && data.stepCount <= 50))
+        && (!('stepsPassed' in data) || (data.stepsPassed is number && data.stepsPassed >= 0 && data.stepsPassed <= 50))
+        && data.executedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'activeEnvironmentId', 'seededStarter', 'updatedAt']);
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      match /environments/{envId} {
+        allow get: if isValidId(userId) && isValidId(envId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(envId)
+          && isOwner(userId)
+          && isValidEnvironment(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(envId)
+          && isOwner(userId)
+          && isValidEnvironment(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'variables', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(envId) && isOwner(userId);
+      }
+
+      match /requests/{requestId} {
+        allow get: if isValidId(userId) && isValidId(requestId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(requestId)
+          && isOwner(userId)
+          && isValidRequest(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(requestId)
+          && isOwner(userId)
+          && isValidRequest(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'folder', 'method', 'url',
+            'params', 'headers', 'bodyType', 'body',
+            'authType', 'authToken', 'authHeaderName', 'assertions', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(requestId) && isOwner(userId);
+      }
+
+      match /workflows/{workflowId} {
+        allow get: if isValidId(userId) && isValidId(workflowId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(workflowId)
+          && isOwner(userId)
+          && isValidWorkflow(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(workflowId)
+          && isOwner(userId)
+          && isValidWorkflow(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'description', 'environmentId', 'stopOnError', 'steps', 'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'lastRunStatus', 'lastDurationMs', 'lastRunAt', 'updatedAt'
+            ])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'description', 'environmentId', 'stopOnError', 'steps',
+              'lastRunStatus', 'lastDurationMs', 'lastRunAt', 'updatedAt'
+            ])
+          );
+        allow delete: if isValidId(userId) && isValidId(workflowId) && isOwner(userId);
+      }
+
+      match /runs/{runId} {
+        allow get: if isValidId(userId) && isValidId(runId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(runId)
+          && isOwner(userId)
+          && isValidRun(incoming(), userId)
+          && incoming().executedAt == request.time;
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(runId) && isOwner(userId);
+      }
+    }
+  }
+}
